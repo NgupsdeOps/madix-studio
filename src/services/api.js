@@ -1,5 +1,5 @@
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'https://madix-studio.onrender.com';
+  import.meta.env.VITE_API_BASE_URL || 'https://madix-studio.onrender.com/api';
 
 async function postJson(endpoint, payload, fallbackMessage) {
   try {
