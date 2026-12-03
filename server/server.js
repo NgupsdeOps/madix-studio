@@ -381,17 +381,30 @@ app.listen(PORT, () => {
 });
 
 const allowedOrigins = [
+  'https://madix-studio.vercel.app',
   'http://localhost:5173',
+  'http://localhost:3000',
   process.env.FRONTEND_URL,
 ].filter(Boolean);
 
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
+      // Allow requests with no origin (e.g., curl, server-to-server, mobile apps)
+      if (!origin) return callback(null, true);
+
+      const isAllowed =
+        allowedOrigins.includes(origin) ||
+        /^https:\/\/madix-studio[a-z0-9-]*\.vercel\.app$/i.test(origin) ||
+        /^https:\/\/madix-studio-[a-z0-9-]+-ngupsdeops-projects\.vercel\.app$/i.test(origin);
+
+      if (isAllowed) {
         return callback(null, true);
       }
+
+      console.warn('Blocked CORS origin:', origin);
       return callback(new Error('Not allowed by CORS'));
     },
+    credentials: true,
   })
 );
