@@ -11,15 +11,22 @@ app.use(cors());
 app.use(express.json());
 
 const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'madix_studio_db',
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT) || 3306,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
   waitForConnections: true,
   connectionLimit: 10,
-  queueLimit: 0,
+  ...(process.env.DB_SSL === 'true'
+    ? {
+        ssl: {
+          minVersion: 'TLSv1.2',
+          rejectUnauthorized: true,
+        },
+      }
+    : {}),
 });
-
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST || 'smtp.gmail.com',
   port: Number(process.env.EMAIL_PORT) || 587,
@@ -30,15 +37,35 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-async function sendNotificationEmail({ subject, html }) {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    console.warn('Email credentials missing in .env; skipping notification email.');
+async function sendNotificationEmail({ subject, html, replyTo }) {
+  if (process.env.RESEND_API_KEY) {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: 'MADIX Studio <onboarding@resend.dev>',
+        to: [process.env.NOTIFY_EMAIL || 'madixstudio@gmail.com'],
+        reply_to: replyTo,
+        subject,
+        html,
+      }),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error('Resend API error:', errText);
+    }
     return;
   }
 
+  // Local fallback using Nodemailer SMTP
   await transporter.sendMail({
-    from: `"MADIX Studio" <${process.env.EMAIL_USER}>`,
+    from: process.env.EMAIL_USER,
     to: process.env.EMAIL_USER,
+    replyTo,
     subject,
     html,
   });
