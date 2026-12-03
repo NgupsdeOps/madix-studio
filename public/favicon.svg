@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="12" fill="#101010" />
+  <!-- Abstract geometric M structure -->
+  <path d="M12 48V16L26 30L32 24L20 12H12V48Z" fill="#F8F8F5" />
+  <path d="M52 48V16L38 30L32 24L44 12H52V48Z" fill="#F8F8F5" />
+  <path d="M22 48L32 34L42 48H35L32 43.5L29 48H22Z" fill="#B7F34A" />
+  <polygon points="32,18 36,24 32,30 28,24" fill="#B7F34A" />
+</svg>
