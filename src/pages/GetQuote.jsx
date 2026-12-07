@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { submitQuote } from '../services/api';
+import { submitQuoteRequest } from '../services/api';
 
 const PROJECT_PACKAGES = [
   {
@@ -61,7 +61,7 @@ export default function GetQuote() {
     setStatus({ submitting: true, submitted: false, error: '' });
 
     try {
-      await submitQuote(formData);
+      await submitQuoteRequest(formData);
       setStatus({ submitting: false, submitted: true, error: '' });
     } catch (err) {
       setStatus({
