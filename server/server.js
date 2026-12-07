@@ -1,410 +1,156 @@
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const mysql = require('mysql2/promise');
-const nodemailer = require('nodemailer');
+import express from 'express';
+import cors from 'cors';
+import mysql from 'mysql2/promise';
+import { Resend } from 'resend';
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
-
 app.use(cors());
 app.use(express.json());
 
+const resend = new Resend(process.env.RESEND_API_KEY);
+const STUDIO_EMAIL = process.env.STUDIO_EMAIL || 'madixstudio@gmail.com';
+
 const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT) || 3306,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
+  host: process.env.TIDB_HOST,
+  port: Number(process.env.TIDB_PORT || 4000),
+  user: process.env.TIDB_USER,
+  password: process.env.TIDB_PASSWORD,
+  database: process.env.TIDB_DATABASE,
+  ssl: { rejectUnauthorized: true },
   waitForConnections: true,
   connectionLimit: 10,
-  ...(process.env.DB_SSL === 'true'
-    ? {
-        ssl: {
-          minVersion: 'TLSv1.2',
-          rejectUnauthorized: true,
-        },
-      }
-    : {}),
-});
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST || 'smtp.gmail.com',
-  port: Number(process.env.EMAIL_PORT) || 587,
-  secure: false,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
 });
 
-async function sendNotificationEmail({ subject, html, replyTo }) {
-  if (process.env.RESEND_API_KEY) {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: 'MADIX Studio <onboarding@resend.dev>',
-        to: [process.env.NOTIFY_EMAIL || 'madixstudio@gmail.com'],
-        reply_to: replyTo,
-        subject,
-        html,
-      }),
-    });
-
-    if (!res.ok) {
-      const errText = await res.text();
-      console.error('Resend API error:', errText);
-    }
-    return;
-  }
-
-  // Local fallback using Nodemailer SMTP
-  await transporter.sendMail({
-    from: process.env.EMAIL_USER,
-    to: process.env.EMAIL_USER,
-    replyTo,
-    subject,
-    html,
-  });
-}
-
-app.get('/api/health', async (req, res) => {
-  try {
-    await pool.query('SELECT 1');
-    return res.status(200).json({ status: 'ok', database: 'connected' });
-  } catch (err) {
-    console.error('Health check failed:', err);
-    return res.status(500).json({ status: 'error', database: 'disconnected' });
-  }
-});
-
-// POST /api/contact
+// POST /api/contact -> saves to TiDB Cloud & sends Resend email
 app.post('/api/contact', async (req, res) => {
   try {
-    const {
-      fullName,
-      full_name,
-      email,
-      subject,
-      message,
-      privacyConsent,
-      privacy_consent,
-    } = req.body;
+    const { fullName, email, phone, subject, message } = req.body;
 
-    const resolvedName = (fullName ?? full_name ?? '').trim();
-    const resolvedEmail = (email ?? '').trim();
-    const resolvedSubject = (subject ?? '').trim();
-    const resolvedMessage = (message ?? '').trim();
-    const resolvedConsent = Boolean(privacyConsent ?? privacy_consent);
-
-    if (!resolvedName || !resolvedEmail || !resolvedSubject || !resolvedMessage || !resolvedConsent) {
+    if (!fullName || !email || !message) {
       return res.status(400).json({
-        error: 'Full name, email, subject, message, and privacy consent are required.',
+        success: false,
+        error: 'Name, email, and message are required.',
       });
     }
 
     const [result] = await pool.execute(
-      `INSERT INTO contacts (full_name, email, subject, message, privacy_consent)
+      `INSERT INTO contacts (full_name, email, phone, subject, message)
        VALUES (?, ?, ?, ?, ?)`,
-      [resolvedName, resolvedEmail, resolvedSubject, resolvedMessage, resolvedConsent ? 1 : 0]
+      [
+        fullName.trim(),
+        email.trim(),
+        phone ? phone.trim() : null,
+        subject ? subject.trim() : 'General Enquiry',
+        message.trim(),
+      ]
     );
 
-    await sendNotificationEmail({
-      subject: `[MADIX Studio Contact] ${resolvedSubject}`,
-      html: `
-        <h2>New Contact Enquiry</h2>
-        <p><strong>Name:</strong> ${resolvedName}</p>
-        <p><strong>Email:</strong> ${resolvedEmail}</p>
-        <p><strong>Subject:</strong> ${resolvedSubject}</p>
-        <p><strong>Message:</strong><br/>${resolvedMessage.replace(/\n/g, '<br/>')}</p>
-      `,
-    });
+    if (process.env.RESEND_API_KEY) {
+      await resend.emails.send({
+        from: 'MADIX Studio <onboarding@resend.dev>',
+        to: [STUDIO_EMAIL],
+        replyTo: email.trim(),
+        subject: `New Contact: ${subject || 'General Enquiry'} — ${fullName}`,
+        html: `
+          <h2>New Contact Submission</h2>
+          <p><strong>Name:</strong> ${fullName}</p>
+          <p><strong>Email:</strong> ${email}</p>
+          <p><strong>Phone:</strong> ${phone || 'N/A'}</p>
+          <p><strong>Subject:</strong> ${subject || 'General Enquiry'}</p>
+          <p><strong>Message:</strong><br/>${message.replace(/\n/g, '<br/>')}</p>
+          <p><small>TiDB ID: #${result.insertId}</small></p>
+        `,
+      });
+    }
 
     return res.status(201).json({
       success: true,
       id: result.insertId,
-      message: 'Thank you! Your message has been received. We will get back to you shortly.',
+      message: 'Thank you! Your message has been received.',
     });
   } catch (err) {
-    console.error('Contact submission error:', err);
+    console.error('POST /api/contact error:', err);
     return res.status(500).json({
-      error: 'Server error processing contact submission.',
+      success: false,
+      error: 'Failed to save contact message.',
     });
   }
 });
 
-// POST /api/quotes
+// POST /api/quotes -> saves to TiDB Cloud & sends Resend email
 app.post('/api/quotes', async (req, res) => {
   try {
     const {
       fullName,
-      full_name,
       email,
       phone,
-      country,
-      businessName,
-      business_name,
-      projectType,
-      project_type,
-      hasExistingWebsite,
-      has_existing_website,
-      existingUrl,
-      existing_url,
-      features,
-      pageCount,
-      page_count,
+      companyName,
+      serviceType,
       budgetRange,
-      budget_range,
-      currency,
-      targetTimeline,
-      target_timeline,
-      description,
-      referenceSites,
-      reference_sites,
-      privacyConsent,
-      privacy_consent,
+      timeline,
+      projectDetails,
     } = req.body;
 
-    const resolvedName = (fullName ?? full_name ?? '').trim();
-    const resolvedEmail = (email ?? '').trim();
-    const resolvedPhone = (phone ?? '').trim();
-    const resolvedProjectType = (projectType ?? project_type ?? '').trim();
-    const resolvedDescription = (description ?? '').trim();
-    const resolvedConsent = Boolean(privacyConsent ?? privacy_consent);
-
-    if (!resolvedName || !resolvedEmail || !resolvedPhone || !resolvedProjectType || !resolvedDescription || !resolvedConsent) {
+    if (!fullName || !email || !serviceType || !projectDetails) {
       return res.status(400).json({
-        error: 'Required quote fields or privacy consent are missing.',
+        success: false,
+        error: 'Name, email, project type, and project details are required.',
       });
     }
 
-    const formattedFeatures = Array.isArray(features)
-      ? features.join(', ')
-      : String(features || '');
-
     const [result] = await pool.execute(
-      `INSERT INTO project_quotes (
-        full_name, email, phone, country, business_name, project_type,
-        has_existing_website, existing_url, features, page_count,
-        budget_range, currency, target_timeline, description,
-        reference_sites, privacy_consent
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO project_quotes
+       (full_name, email, phone, company_name, service_type, budget_range, timeline, project_details)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        resolvedName,
-        resolvedEmail,
-        resolvedPhone,
-        country || 'South Africa',
-        businessName ?? business_name ?? null,
-        resolvedProjectType,
-        hasExistingWebsite ?? has_existing_website ?? null,
-        existingUrl ?? existing_url ?? null,
-        formattedFeatures,
-        pageCount ?? page_count ?? null,
-        budgetRange ?? budget_range ?? null,
-        currency || 'ZAR',
-        targetTimeline ?? target_timeline ?? null,
-        resolvedDescription,
-        referenceSites ?? reference_sites ?? null,
-        resolvedConsent ? 1 : 0,
+        fullName.trim(),
+        email.trim(),
+        phone ? phone.trim() : null,
+        companyName ? companyName.trim() : null,
+        serviceType.trim(),
+        budgetRange ? budgetRange.trim() : null,
+        timeline ? timeline.trim() : null,
+        projectDetails.trim(),
       ]
     );
 
-    await sendNotificationEmail({
-      subject: `[MADIX Studio Quote Request] ${resolvedProjectType} — ${resolvedName}`,
-      html: `
-        <h2>New Project Quote Request</h2>
-        <p><strong>Name:</strong> ${resolvedName}</p>
-        <p><strong>Email:</strong> ${resolvedEmail}</p>
-        <p><strong>Phone:</strong> ${resolvedPhone}</p>
-        <p><strong>Business:</strong> ${businessName ?? business_name ?? 'N/A'}</p>
-        <p><strong>Project Type:</strong> ${resolvedProjectType}</p>
-        <p><strong>Budget:</strong> ${budgetRange ?? budget_range ?? 'N/A'} (${currency || 'ZAR'})</p>
-        <p><strong>Timeline:</strong> ${targetTimeline ?? target_timeline ?? 'N/A'}</p>
-        <p><strong>Features:</strong> ${formattedFeatures || 'None selected'}</p>
-        <p><strong>Description:</strong><br/>${resolvedDescription.replace(/\n/g, '<br/>')}</p>
-      `,
-    });
+    if (process.env.RESEND_API_KEY) {
+      await resend.emails.send({
+        from: 'MADIX Studio Quotes <onboarding@resend.dev>',
+        to: [STUDIO_EMAIL],
+        replyTo: email.trim(),
+        subject: `New Quote Request: ${serviceType} — ${fullName}`,
+        html: `
+          <h2>New Quote Request</h2>
+          <p><strong>Name:</strong> ${fullName}</p>
+          <p><strong>Email:</strong> ${email}</p>
+          <p><strong>Phone:</strong> ${phone || 'N/A'}</p>
+          <p><strong>Company:</strong> ${companyName || 'N/A'}</p>
+          <p><strong>Service:</strong> ${serviceType}</p>
+          <p><strong>Budget:</strong> ${budgetRange || 'N/A'}</p>
+          <p><strong>Timeline:</strong> ${timeline || 'N/A'}</p>
+          <p><strong>Details:</strong><br/>${projectDetails.replace(/\n/g, '<br/>')}</p>
+          <p><small>TiDB Quote ID: #${result.insertId}</small></p>
+        `,
+      });
+    }
 
     return res.status(201).json({
       success: true,
       id: result.insertId,
-      message: 'Thank you! Your project quote request has been received for scoping.',
+      message: 'Thank you! Your project quote request has been received.',
     });
   } catch (err) {
-    console.error('Quote submission error:', err);
+    console.error('POST /api/quotes error:', err);
     return res.status(500).json({
-      error: 'Server error processing quote request.',
+      success: false,
+      error: 'Failed to save quote request.',
     });
   }
 });
 
-// POST /api/payments/initialize
-app.post('/api/payments/initialize', async (req, res) => {
-  try {
-    if (!process.env.PAYSTACK_SECRET_KEY) {
-      return res.status(500).json({ error: 'Paystack secret key is not configured on server.' });
-    }
-
-    const { email, fullName, full_name, amountZar, amount_zar, quoteId, quote_id } = req.body;
-    const resolvedEmail = (email ?? '').trim();
-    const resolvedName = String(fullName ?? full_name ?? '').trim();
-    const numericAmountZar = Number(amountZar ?? amount_zar);
-    const resolvedQuoteId = quoteId ?? quote_id ?? null;
-
-    if (!resolvedEmail || !Number.isFinite(numericAmountZar) || numericAmountZar <= 0) {
-      return res.status(400).json({
-        error: 'Valid email address and positive ZAR amount are required.',
-      });
-    }
-
-    const amountCents = Math.round(numericAmountZar * 100);
-    const reference = `MADIX-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-    const clientOrigin = req.headers.origin || 'http://localhost:5173';
-
-    const paystackRes = await fetch('https://api.paystack.co/transaction/initialize', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        email: resolvedEmail,
-        amount: amountCents,
-        currency: 'ZAR',
-        reference,
-        callback_url: `${clientOrigin}/get-quote`,
-        metadata: {
-          fullName: resolvedName,
-          quoteId: resolvedQuoteId,
-        },
-      }),
-    });
-
-    const paystackData = await paystackRes.json();
-
-    if (!paystackRes.ok || !paystackData.status || !paystackData.data?.authorization_url) {
-      return res.status(502).json({
-        error: paystackData.message || 'Failed to initialize Paystack transaction.',
-      });
-    }
-
-    await pool.execute(
-      `INSERT INTO payments (reference, full_name, email, amount_cents, currency, status, quote_id)
-       VALUES (?, ?, ?, ?, 'ZAR', 'initialized', ?)`,
-      [reference, resolvedName || null, resolvedEmail, amountCents, resolvedQuoteId]
-    );
-
-    return res.status(201).json({
-      success: true,
-      reference,
-      authorizationUrl: paystackData.data.authorization_url,
-      accessCode: paystackData.data.access_code,
-    });
-  } catch (err) {
-    console.error('Paystack initialize error:', err);
-    return res.status(500).json({
-      error: 'Server error initializing Paystack payment.',
-    });
-  }
-});
-
-// GET /api/payments/verify/:reference
-app.get('/api/payments/verify/:reference', async (req, res) => {
-  try {
-    if (!process.env.PAYSTACK_SECRET_KEY) {
-      return res.status(500).json({ error: 'Paystack secret key is not configured on server.' });
-    }
-
-    const { reference } = req.params;
-    if (!reference) {
-      return res.status(400).json({ error: 'Payment reference is required.' });
-    }
-
-    const verifyRes = await fetch(
-      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
-      {
-        headers: {
-          Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
-        },
-      }
-    );
-
-    const verifyData = await verifyRes.json();
-
-    if (!verifyRes.ok || !verifyData.status || !verifyData.data) {
-      return res.status(502).json({
-        error: verifyData.message || 'Failed to verify Paystack transaction.',
-      });
-    }
-
-    const txStatus = verifyData.data.status;
-    const paidAmount = verifyData.data.amount;
-    const paidCurrency = verifyData.data.currency;
-
-    const [[dbPayment]] = await pool.execute(
-      'SELECT amount_cents, currency FROM payments WHERE reference = ?',
-      [reference]
-    );
-
-    const amountMatches =
-      dbPayment &&
-      Number(paidAmount) === Number(dbPayment.amount_cents) &&
-      paidCurrency === dbPayment.currency;
-
-    const finalStatus =
-      txStatus === 'success' && amountMatches ? 'success' : txStatus || 'failed';
-
-    await pool.execute('UPDATE payments SET status = ? WHERE reference = ?', [
-      finalStatus,
-      reference,
-    ]);
-
-    return res.status(200).json({
-      success: true,
-      verified: finalStatus === 'success',
-      status: finalStatus,
-      reference,
-    });
-  } catch (err) {
-    console.error('Paystack verify error:', err);
-    return res.status(500).json({
-      error: 'Server error verifying Paystack payment.',
-    });
-  }
-});
-
-app.listen(PORT, () => {
-  console.log(`MADIX Studio backend server running on port ${PORT}`);
-});
-
-const allowedOrigins = [
-  'https://madix-studio.vercel.app',
-  'http://localhost:5173',
-  'http://localhost:3000',
-  process.env.FRONTEND_URL,
-].filter(Boolean);
-
-app.use(
-  cors({
-    origin(origin, callback) {
-      // Allow requests with no origin (e.g., curl, server-to-server, mobile apps)
-      if (!origin) return callback(null, true);
-
-      const isAllowed =
-        allowedOrigins.includes(origin) ||
-        /^https:\/\/madix-studio[a-z0-9-]*\.vercel\.app$/i.test(origin) ||
-        /^https:\/\/madix-studio-[a-z0-9-]+-ngupsdeops-projects\.vercel\.app$/i.test(origin);
-
-      if (isAllowed) {
-        return callback(null, true);
-      }
-
-      console.warn('Blocked CORS origin:', origin);
-      return callback(new Error('Not allowed by CORS'));
-    },
-    credentials: true,
-  })
-);
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`API running on port ${PORT}`));
