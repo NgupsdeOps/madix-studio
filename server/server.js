@@ -11,8 +11,14 @@ app.use(express.json());
 const resend = new Resend(process.env.RESEND_API_KEY);
 const STUDIO_EMAIL = process.env.STUDIO_EMAIL || 'madixstudio@gmail.com';
 
+const dbHost = process.env.TIDB_HOST;
+
+if (!dbHost) {
+  console.error('Missing TIDB_HOST environment variable. Set TIDB_HOST in Render Environment settings.');
+}
+
 const pool = mysql.createPool({
-  host: process.env.TIDB_HOST,
+  host: dbHost,
   port: Number(process.env.TIDB_PORT || 4000),
   user: process.env.TIDB_USER,
   password: process.env.TIDB_PASSWORD,
@@ -106,11 +112,11 @@ app.post('/api/contact', async (req, res) => {
       id: result.insertId,
       message: 'Thank you! Your message has been received.',
     });
-  } catch (err) {
-    console.error('POST /api/contact error:', err);
+} catch (err) {
+    console.error('Route error:', err);
     return res.status(500).json({
       success: false,
-      error: 'Failed to save contact message.',
+      error: `Failed to save request (${err.code || err.message})`,
     });
   }
 });
@@ -167,11 +173,11 @@ app.post('/api/quotes', async (req, res) => {
       id: result.insertId,
       message: 'Thank you! Your project quote request has been received.',
     });
-  } catch (err) {
-    console.error('POST /api/quotes error:', err);
+} catch (err) {
+    console.error('Route error:', err);
     return res.status(500).json({
       success: false,
-      error: 'Failed to save quote request.',
+      error: `Failed to save request (${err.code || err.message})`,
     });
   }
 });

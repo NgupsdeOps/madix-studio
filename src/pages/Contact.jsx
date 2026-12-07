@@ -32,13 +32,11 @@ export default function Contact() {
     try {
       await submitContactForm(formData);
       setStatus({ submitting: false, submitted: true, error: '' });
-    } catch (err) {
+} catch (err) {
       setStatus({
         submitting: false,
         submitted: false,
-        error:
-          err?.message ||
-          'We could not send your message right now. Please try again or email madixstudio@gmail.com.',
+        error: err.message || 'Failed to submit. Please try again.',
       });
     }
   }

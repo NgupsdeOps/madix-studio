@@ -74,13 +74,11 @@ export default function GetQuote() {
     try {
       await submitQuoteRequest(formData);
       setStatus({ submitting: false, submitted: true, error: '' });
-    } catch (err) {
+ } catch (err) {
       setStatus({
         submitting: false,
         submitted: false,
-        error:
-          err?.message ||
-          'We could not submit your quote right now. Please try again or email madixstudio@gmail.com.',
+        error: err.message || 'Failed to submit. Please try again.',
       });
     }
   }
