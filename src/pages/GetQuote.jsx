@@ -24,6 +24,13 @@ const PROJECT_PACKAGES = [
     timeline: '3–6 weeks',
     summary: 'Full-stack React, Node.js, and MySQL application with booking systems, dashboards, or API integrations.',
   },
+   {
+    id: 'AI services',
+    name: 'AI Chatbot or Workflow Assistant',
+    priceGuide: 'From R4,000',
+    timeline: '3–6 weeks',
+    summary: 'AI Chatbot or Workflow Assistant.',
+  },
 ];
 
 export default function GetQuote() {
@@ -236,6 +243,9 @@ export default function GetQuote() {
                         <option value="Website Redesign & Speed / SEO Upgrade">
                           Website Redesign &amp; Speed / SEO Upgrade
                         </option>
+                        <option value="AI Chatbot or Workflow Assistant">
+  AI Chatbot or Workflow Assistant(From R4,000)
+</option>
                       </select>
                     </div>
 

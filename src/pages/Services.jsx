@@ -102,6 +102,20 @@ export default function Services() {
         'Modernises your technical stack for better speed and maintainability',
       ],
     },
+
+{
+  title: 'AI Chatbots & Workflow Assistants',
+  priceGuide: 'Scoped per workflow',
+  summary:
+    'Practical AI chatbots and internal productivity tools that handle routine questions, capture structured leads, and save team time.',
+  deliverables: [
+    'Website chat assistant trained on your services, FAQs, and booking rules',
+    'Lead capture and handoff to your contact form, email, or team',
+    'Custom AI-assisted web tools or internal workflow helpers',
+    'Clear guardrails and fallback to human support when needed',
+  ],
+}
+
   ];
 
   return (
