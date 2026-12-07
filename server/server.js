@@ -11,31 +11,30 @@ app.use(express.json());
 const resend = new Resend(process.env.RESEND_API_KEY);
 const STUDIO_EMAIL = process.env.STUDIO_EMAIL || 'madixstudio@gmail.com';
 
-const dbHost = process.env.TIDB_HOST;
+const host = process.env.TIDB_HOST || process.env.DB_HOST;
+const port = Number(process.env.TIDB_PORT || process.env.DB_PORT || 4000);
+const user = process.env.TIDB_USER || process.env.DB_USER;
+const password = process.env.TIDB_PASSWORD || process.env.DB_PASSWORD;
+const database = process.env.TIDB_DATABASE || process.env.DB_NAME;
 
-if (!dbHost) {
-  console.error('Missing TIDB_HOST environment variable. Set TIDB_HOST in Render Environment settings.');
+console.log('MySQL connection target:', { host, port, user, database });
+
+if (!host || host === 'localhost' || host === '127.0.0.1') {
+  console.error('INVALID DB HOST:', JSON.stringify(host), '— set TIDB_HOST or DB_HOST in Render Environment to your TiDB Cloud cluster hostname.');
 }
 
 const pool = mysql.createPool({
-  host: dbHost,
-  port: Number(process.env.TIDB_PORT || 4000),
-  user: process.env.TIDB_USER,
-  password: process.env.TIDB_PASSWORD,
-  database: process.env.TIDB_DATABASE,
+  host,
+  port,
+  user,
+  password,
+  database,
   ssl: {
     minVersion: 'TLSv1.2',
     rejectUnauthorized: true,
   },
   waitForConnections: true,
   connectionLimit: 10,
-});
-
-console.log('DB Config:', {
-  host: process.env.TIDB_HOST || 'MISSING_TIDB_HOST',
-  port: Number(process.env.TIDB_PORT || 4000),
-  user: process.env.TIDB_USER || 'MISSING_TIDB_USER',
-  database: process.env.TIDB_DATABASE || 'MISSING_TIDB_DATABASE',
 });
 
 async function initTables() {
