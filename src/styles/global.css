@@ -889,3 +889,112 @@ h6 {
   border-radius: 6px;
   padding: 0.3rem 0.65rem;
 }
+
+/* ==========================================================================
+   GET A QUOTE PAGE STYLES
+   ========================================================================== */
+
+.quote-tier-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  transition: border-color 0.15s ease;
+}
+
+.quote-tier-card.is-selected {
+  border-color: var(--color-accent);
+}
+
+.quote-layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
+  gap: 2rem;
+  margin-top: 2.5rem;
+  align-items: start;
+}
+
+.quote-form-card {
+  background-color: var(--color-bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 2rem;
+}
+
+.quote-form-intro {
+  margin-top: 0.45rem;
+  color: var(--color-text-muted);
+}
+
+.quote-form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.quote-fields-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.15rem;
+}
+
+.form-group {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.form-group label {
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.quote-sidebar {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.quote-error-banner {
+  background-color: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  font-size: 0.92rem;
+}
+
+.quote-success-box h2 {
+  margin-top: 0.65rem;
+}
+
+.quote-success-box p {
+  margin-top: 0.85rem;
+  color: var(--color-text-muted);
+  line-height: 1.65;
+}
+
+@media (max-width: 860px) {
+  .quote-layout-grid {
+    grid-template-columns: 1fr;
+  }
+}
