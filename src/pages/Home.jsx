@@ -1,234 +1,215 @@
-import React from 'react';
-import { ArrowRight, CheckCircle2, Globe, ShoppingBag, UserCheck, RefreshCw, Layers, Cpu, ShieldCheck, Zap } from 'lucide-react';
-import Button from '../components/Button';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { BLOG_POSTS } from '../data/blogPosts';
+
+const STUDIO_HIGHLIGHTS = [
+  {
+    stat: 'From R3,500',
+    label: 'Transparent, fixed-scope quotes before any build starts',
+  },
+  {
+    stat: 'Full-Stack',
+    label: 'React, Node.js, MySQL databases & Paystack ZAR payments',
+  },
+  {
+    stat: 'SEO & AEO',
+    label: 'Structured for Google search and AI answer engines',
+  },
+  {
+    stat: 'Handover Ready',
+    label: 'Direct founder support and walkthroughs so you own your site',
+  },
+];
+
+const CORE_PILLARS = [
+  {
+    title: 'Custom Websites & Web Apps',
+    description:
+      'Fast, mobile-first React websites and custom web applications tailored to convert visitors into enquiries and bookings.',
+    link: '/services',
+    linkText: 'Explore web builds →',
+  },
+  {
+    title: 'Hosting, Databases & Care',
+    description:
+      'Cloud deployment, SSL security, database persistence, and ongoing maintenance handled by the developer who built your site.',
+    link: '/services',
+    linkText: 'View care & hosting →',
+  },
+  {
+    title: 'Built to Be Found (SEO & AI)',
+    description:
+      'Semantic HTML, clean metadata, fast load times, and structured answers so customers find you on Google and AI tools.',
+    link: '/blog/seo-and-answer-engine-visibility-for-local-businesses',
+    linkText: 'How we structure for search →',
+  },
+  {
+    title: 'Payments & Integrations',
+    description:
+      'Seamless Paystack ZAR checkouts, automated email notifications, and custom quote or booking workflows wired to your business.',
+    link: '/get-quote',
+    linkText: 'Scope an integration →',
+  },
+];
+
+const WEEKLY_FAQS = [
+  {
+    question: 'What does MADIX Studio do?',
+    answer:
+      'We are a Johannesburg South web development studio. We design, engineer, and deploy custom websites and web applications for SMEs and start-ups—complete with databases, email workflows, and Paystack ZAR payment integration.',
+  },
+  {
+    question: 'How much does a website cost?',
+    answer:
+      'Custom website builds start from R3,500 and scale depending on page count, custom functionality, payment integrations, and content preparation. After a quick scope review, we send a clear written quote before work begins.',
+  },
+  {
+    question: 'How long does a new website take?',
+    answer:
+      'Timelines depend on project scope and how quickly content and feedback come through. A focused business website moves faster than a multi-page application with custom checkout or booking logic, and we agree on milestones upfront.',
+  },
+  {
+    question: 'Can you redesign my existing site without losing search value?',
+    answer:
+      'Yes. We preserve key URL structures, page titles, and metadata, and configure clean routing and redirects so your existing search presence carries over smoothly.',
+  },
+  {
+    question: 'Will my website show up in Google and AI answers?',
+    answer:
+      'We build every site with clean semantic markup, fast performance, clear service descriptions, and direct FAQ answers so both search engines and AI tools can accurately index and reference your business.',
+  },
+  {
+    question: 'Do you work with clients outside Johannesburg?',
+    answer:
+      'Yes. While we are based in Kibler Park, Johannesburg South, we work remotely with businesses and founders across South Africa.',
+  },
+];
 
 export default function Home() {
-  const services = [
-    {
-      icon: Globe,
-      title: 'Business Websites',
-      description: 'Professional websites designed to establish a strong online presence for businesses of all sizes.',
-      features: ['Homepage & About Pages', 'Contact Forms & WhatsApp', 'Responsive & SEO-Friendly'],
-    },
-    {
-      icon: ShoppingBag,
-      title: 'E-commerce Websites',
-      description: 'Modern online stores designed to showcase products and provide convenient shopping experiences.',
-      features: ['Product Catalogues', 'Secure Checkout & Payments', 'Order & Customer Management'],
-    },
-    {
-      icon: UserCheck,
-      title: 'Portfolio Websites',
-      description: 'Professional portfolio websites that help individuals showcase their work, experience and skills.',
-      features: ['Project Gallery', 'Skills & Experience', 'CV Downloads & Contact'],
-    },
-    {
-      icon: RefreshCw,
-      title: 'Website Redesign',
-      description: 'Transform outdated websites into modern, professional and user-friendly digital experiences.',
-      features: ['Modern Layouts & UI', 'Mobile Responsiveness', 'Performance & SEO Boost'],
-    },
-  ];
-
-  const portfolioProjects = [
-    {
-      title: 'Apex Financial Solutions',
-      category: 'Business Website',
-      description: 'A sophisticated corporate web presence with clean typographic hierarchy and high conversion flows.',
-      tag: 'Concept Project',
-    },
-    {
-      title: 'Vogue Luxe Boutique',
-      category: 'E-commerce',
-      description: 'An immersive digital storefront featuring fluid product catalogues and streamlined checkout design.',
-      tag: 'Concept Project',
-    },
-    {
-      title: 'Dr. K. Mokoena Practice',
-      category: 'Business Website',
-      description: 'A professional medical practice website built for patient trust, clarity and mobile booking accessibility.',
-      tag: 'Concept Project',
-    },
-  ];
-
-  const workSteps = [
-    { number: '01', title: 'Discover', desc: 'Understand your business, target audience, and project requirements.' },
-    { number: '02', title: 'Plan', desc: 'Establish the architectural structure, user flows, and design direction.' },
-    { number: '03', title: 'Design & Develop', desc: 'Build your modern, responsive website using clean code and cutting-edge tech.' },
-    { number: '04', title: 'Review & Launch', desc: 'Rigorous testing, optimization, and preparing your website for live deployment.' },
-  ];
+  const [openFaqIndex, setOpenFaqIndex] = useState(0);
+  const featuredPosts = BLOG_POSTS.slice(0, 3);
 
   return (
-    <div style={{ backgroundColor: 'var(--color-bg-primary)' }}>
-      {/* SECTION 1 & 2: HERO */}
-      <section
-        className="section bg-tech-grid"
-        style={{
-          minHeight: '88vh',
-          display: 'flex',
-          alignItem: 'center',
-          position: 'relative',
-          overflow: 'hidden',
-        }}
-      >
-        <div className="container" style={{ position: 'relative', zIndex: 2, width: '100%' }}>
-          <span className="eyebrow">Digital Design &amp; Development Studio</span>
-          
-          <h1
-            style={{
-              fontSize: 'var(--text-hero)',
-              marginBottom: '1.5rem',
-              maxWidth: '18ch',
-              textTransform: 'uppercase',
-            }}
-          >
-            Your Ideas. <br />
-            <span className="text-accent">Our Digital Expertise.</span>
-          </h1>
+    <main>
+      <section className="hero-section">
+        <div className="container">
+          <p className="eyebrow">WEB DEVELOPMENT STUDIO · JOHANNESBURG SOUTH</p>
+          <h1>Most websites just sit online. Ours are built to make every visit count.</h1>
+          <p className="hero-subtitle">
+            We design, engineer, and deploy fast custom websites and web applications
+            for South African SMEs and start-ups—built to be found on Google and looked
+            after by the person who built them.
+          </p>
+          <div className="hero-actions">
+            <Link to="/get-quote" className="btn btn-primary">
+              Get a Quote
+            </Link>
+            <Link to="/portfolio" className="btn btn-secondary">
+              See Our Work
+            </Link>
+          </div>
+        </div>
+      </section>
 
-          <p
-            className="text-muted"
-            style={{
-              fontSize: 'var(--text-lg)',
-              maxWidth: '56ch',
-              marginBottom: '2.5rem',
-              lineHeight: 1.7,
-            }}
-          >
-            We design and develop modern websites that help South African and international businesses stand out, connect with customers and grow online.
+      <section className="highlights-strip" aria-label="Studio highlights">
+        <div className="container highlights-grid">
+          {STUDIO_HIGHLIGHTS.map((item) => (
+            <div key={item.stat} className="highlight-card">
+              <strong>{item.stat}</strong>
+              <p>{item.label}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="section featured-story">
+        <div className="container">
+          <p className="eyebrow">FEATURED STORY</p>
+          <h2>Whole stories, not just screenshots.</h2>
+          <p>
+            Every project in our portfolio solves a specific operational or growth
+            problem—from online booking workflows to automated customer notifications.
           </p>
 
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            <Button to="/get-quote" variant="primary" size="lg" icon={ArrowRight}>
-              Start a Project
-            </Button>
-            <Button to="/portfolio" variant="outline" size="lg">
-              Explore Our Work
-            </Button>
-          </div>
+          <div className="story-card">
+            <div className="story-steps">
+              <div>
+                <span>01 · The Challenge</span>
+                <h3>Turning manual enquiries into structured online bookings</h3>
+                <p>
+                  Local service and venue businesses lose leads when customers have to
+                  chase quotes over scattered messages without clear service details.
+                </p>
+              </div>
+              <div>
+                <span>02 · What We Built</span>
+                <h3>Fast React frontends backed by live databases &amp; email alerts</h3>
+                <p>
+                  Structured service pages, instant quote/booking forms saved to cloud
+                  MySQL, and automated email notifications straight to the owner&apos;s inbox.
+                </p>
+              </div>
+              <div>
+                <span>03 · Ready to Scale</span>
+                <h3>Built for new portfolio additions and ZAR checkout flows</h3>
+                <p>
+                  Modular architecture ready for Paystack payments, case study expansions,
+                  and ongoing content updates without rebuilding from scratch.
+                </p>
+              </div>
+            </div>
 
-          {/* Quick Trust Bar */}
-          <div
-            style={{
-              display: 'flex',
-              gap: '3rem',
-              marginTop: '5rem',
-              paddingTop: '2rem',
-              borderTop: '1px solid var(--border-subtle)',
-              flexWrap: 'wrap',
-            }}
-          >
-            <div>
-              <p style={{ fontFamily: 'var(--font-heading)', fontSize: '1.75rem', fontWeight: 700, color: 'var(--color-accent)' }}>100%</p>
-              <p className="text-muted" style={{ fontSize: 'var(--text-xs)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Custom Responsive Code</p>
+            <div style={{ marginTop: '1.5rem' }}>
+              <Link to="/portfolio" className="btn btn-secondary">
+                See All Portfolio Case Studies →
+              </Link>
             </div>
-            <div>
-              <p style={{ fontFamily: 'var(--font-heading)', fontSize: '1.75rem', fontWeight: 700, color: 'var(--color-text-primary)' }}>SA &amp; Global</p>
-              <p className="text-muted" style={{ fontSize: 'var(--text-xs)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Client Base</p>
-            </div>
-            <div>
-              <p style={{ fontFamily: 'var(--font-heading)', fontSize: '1.75rem', fontWeight: 700, color: 'var(--color-accent)' }}>Build. Grow.</p>
-              <p className="text-muted" style={{ fontSize: 'var(--text-xs)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Results-Driven Focus</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 3: INTRODUCTION */}
-      <section className="section" style={{ backgroundColor: 'var(--color-bg-secondary)', borderTop: '1px solid var(--border-subtle)', borderBottom: '1px solid var(--border-subtle)' }}>
-        <div className="container">
-          <div style={{ maxWidth: '780px' }}>
-            <span className="eyebrow">Studio Philosophy</span>
-            <h2 style={{ fontSize: 'var(--text-3xl)', marginBottom: '1.5rem' }}>
-              Digital experiences built with purpose.
-            </h2>
-            <p className="text-muted" style={{ fontSize: 'var(--text-lg)', lineHeight: 1.8, marginBottom: '1.25rem' }}>
-              At MADIX Studio, we believe a website should do more than simply look good. It should communicate your brand, connect with your audience and make it easier for people to take action.
-            </p>
-            <p className="text-muted" style={{ fontSize: 'var(--text-lg)', lineHeight: 1.8 }}>
-              We bring design and technology together to create digital experiences built around your business goals. No generic templates—just thoughtful, high-performance web engineering.
-            </p>
           </div>
         </div>
       </section>
 
-      {/* SECTION 4: SERVICES */}
-      <section className="section">
+      <section className="section what-we-do">
         <div className="container">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '4rem', flexWrap: 'wrap', gap: '1.5rem' }}>
-            <div>
-              <span className="eyebrow">Core Expertise</span>
-              <h2 style={{ fontSize: 'var(--text-3xl)' }}>Websites designed for growth.</h2>
-            </div>
-            <Button to="/services" variant="outline" size="sm">
-              View All Services →
-            </Button>
-          </div>
+          <p className="eyebrow">WHAT WE DO</p>
+          <h2>Everything your site needs to launch, rank, and convert.</h2>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-              gap: '2rem',
-            }}
-          >
-            {services.map((srv, idx) => {
-              const IconComp = srv.icon;
+          <div className="pillars-grid">
+            {CORE_PILLARS.map((pillar) => (
+              <article key={pillar.title} className="pillar-card">
+                <h3>{pillar.title}</h3>
+                <p>{pillar.description}</p>
+                <Link to={pillar.link}>{pillar.linkText}</Link>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section faq-section">
+        <div className="container">
+          <p className="eyebrow">FAQ</p>
+          <h2>Questions we hear every week</h2>
+          <p>
+            Something else on your mind?{' '}
+            <Link to="/contact">Send us a message</Link> or email{' '}
+            <a href="mailto:madixstudio@gmail.com">madixstudio@gmail.com</a>.
+          </p>
+
+          <div className="faq-list">
+            {WEEKLY_FAQS.map((faq, index) => {
+              const isOpen = openFaqIndex === index;
               return (
-                <div
-                  key={idx}
-                  style={{
-                    backgroundColor: 'var(--color-bg-secondary)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: 'var(--radius-md)',
-                    padding: '2.5rem 2rem',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    transition: 'transform var(--transition-fast), border-color var(--transition-fast)',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-4px)';
-                    e.currentTarget.style.borderColor = 'var(--border-accent)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.borderColor = 'var(--border-subtle)';
-                  }}
-                >
-                  <div>
-                    <div
-                      style={{
-                        width: '48px',
-                        height: '48px',
-                        backgroundColor: 'var(--color-bg-primary)',
-                        border: '1px solid var(--border-subtle)',
-                        borderRadius: 'var(--radius-sm)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: 'var(--color-accent)',
-                        marginBottom: '1.5rem',
-                      }}
-                    >
-                      <IconComp size={24} />
-                    </div>
-                    <h3 style={{ fontSize: '1.25rem', marginBottom: '1rem' }}>{srv.title}</h3>
-                    <p className="text-muted" style={{ fontSize: 'var(--text-sm)', lineHeight: 1.7, marginBottom: '1.5rem' }}>
-                      {srv.description}
-                    </p>
-                    <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '2rem' }}>
-                      {srv.features.map((feat, fIdx) => (
-                        <li key={fIdx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: 'var(--text-xs)' }} className="text-muted">
-                          <CheckCircle2 size={14} className="text-accent" />
-                          {feat}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <Button to="/get-quote" variant="outline" size="sm" style={{ width: '100%' }}>
-                    Request Service
-                  </Button>
+                <div key={faq.question} className="faq-item">
+                  <button
+                    type="button"
+                    className="faq-question"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaqIndex(isOpen ? -1 : index)}
+                  >
+                    <span>{faq.question}</span>
+                    <span>{isOpen ? '−' : '+'}</span>
+                  </button>
+                  {isOpen && <p className="faq-answer">{faq.answer}</p>}
                 </div>
               );
             })}
@@ -236,204 +217,34 @@ export default function Home() {
         </div>
       </section>
 
-      {/* SECTION 5: WHY MADIX STUDIO? */}
-      <section className="section bg-tech-grid" style={{ backgroundColor: 'var(--color-bg-secondary)', borderTop: '1px solid var(--border-subtle)', borderBottom: '1px solid var(--border-subtle)' }}>
+      <section className="section blog-preview">
         <div className="container">
-          <div style={{ maxWidth: '650px', marginBottom: '4rem' }}>
-            <span className="eyebrow">The Studio Advantage</span>
-            <h2 style={{ fontSize: 'var(--text-3xl)' }}>
-              Built around your business. Designed for your audience.
-            </h2>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-              gap: '2rem',
-            }}
-          >
-            {[
-              { title: 'Purpose-Driven Design', desc: 'Every layout decision is made to support your brand messaging and conversion goals.' },
-              { title: 'Responsive Development', desc: 'Flawless performance across all devices—mobile phones, tablets, laptops, and desktops.' },
-              { title: 'Modern Visual Experiences', desc: 'Clean typography, sophisticated contrast, and futuristic styling that elevate your brand.' },
-              { title: 'Direct Communication', desc: 'Work directly with the developer and designer building your digital asset.' },
-            ].map((item, idx) => (
-              <div
-                key={idx}
-                style={{
-                  backgroundColor: 'var(--color-bg-primary)',
-                  padding: '2rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
-                <div style={{ color: 'var(--color-accent)', fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: '1.25rem', marginBottom: '0.75rem' }}>
-                  0{idx + 1}.
-                </div>
-                <h3 style={{ fontSize: '1.1rem', marginBottom: '0.75rem' }}>{item.title}</h3>
-                <p className="text-muted" style={{ fontSize: 'var(--text-sm)', lineHeight: 1.6 }}>{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 6: SELECTED WORK (PORTFOLIO PREVIEW) */}
-      <section className="section">
-        <div className="container">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '4rem', flexWrap: 'wrap', gap: '1.5rem' }}>
+          <div className="section-header-row">
             <div>
-              <span className="eyebrow">Selected Work</span>
-              <h2 style={{ fontSize: 'var(--text-3xl)' }}>Demonstration projects.</h2>
+              <p className="eyebrow">FROM THE BLOG</p>
+              <h2>Practical guides for business owners</h2>
             </div>
-            <Button to="/portfolio" variant="outline" size="sm">
-              View All Portfolio →
-            </Button>
+            <Link to="/blog" className="btn btn-secondary">
+              All Articles →
+            </Link>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-              gap: '2rem',
-            }}
-          >
-            {portfolioProjects.map((proj, idx) => (
-              <div
-                key={idx}
-                style={{
-                  backgroundColor: 'var(--color-bg-secondary)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 'var(--radius-md)',
-                  overflow: 'hidden',
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                {/* Visual placeholder box */}
-                <div
-                  style={{
-                    height: '220px',
-                    backgroundColor: '#191919',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderBottom: '1px solid var(--border-subtle)',
-                    position: 'relative',
-                  }}
-                >
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '1rem',
-                      right: '1rem',
-                      backgroundColor: 'rgba(183, 243, 74, 0.15)',
-                      color: 'var(--color-accent)',
-                      fontSize: 'var(--text-xs)',
-                      fontFamily: 'var(--font-heading)',
-                      fontWeight: 600,
-                      padding: '0.35rem 0.75rem',
-                      borderRadius: 'var(--radius-sm)',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.08em',
-                    }}
-                  >
-                    {proj.tag}
-                  </span>
-                  <Layers size={40} className="text-muted" style={{ opacity: 0.4 }} />
-                </div>
-
-                <div style={{ padding: '2rem', display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
-                  <div>
-                    <span style={{ fontSize: 'var(--text-xs)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-accent)', display: 'block', marginBottom: '0.5rem' }}>
-                      {proj.category}
-                    </span>
-                    <h3 style={{ fontSize: '1.35rem', marginBottom: '0.75rem' }}>{proj.title}</h3>
-                    <p className="text-muted" style={{ fontSize: 'var(--text-sm)', lineHeight: 1.6, marginBottom: '1.5rem' }}>
-                      {proj.description}
-                    </p>
-                  </div>
-                  <Button to="/portfolio" variant="outline" size="sm">
-                    View Case Study
-                  </Button>
-                </div>
-              </div>
+          <div className="blog-grid">
+            {featuredPosts.map((post) => (
+              <article key={post.slug} className="blog-card">
+                <p className="blog-meta">
+                  {post.category} · {post.date} · {post.readTime}
+                </p>
+                <h3>
+                  <Link to={`/blog/${post.slug}`}>{post.title}</Link>
+                </h3>
+                <p>{post.excerpt}</p>
+                <Link to={`/blog/${post.slug}`}>Read article →</Link>
+              </article>
             ))}
           </div>
         </div>
       </section>
-
-      {/* SECTION 7: HOW WE WORK */}
-      <section className="section" style={{ backgroundColor: 'var(--color-bg-secondary)', borderTop: '1px solid var(--border-subtle)' }}>
-        <div className="container">
-          <div style={{ maxWidth: '650px', marginBottom: '4rem' }}>
-            <span className="eyebrow">Studio Workflow</span>
-            <h2 style={{ fontSize: 'var(--text-3xl)' }}>How we bring your project to life.</h2>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-              gap: '2rem',
-            }}
-          >
-            {workSteps.map((step, idx) => (
-              <div
-                key={idx}
-                style={{
-                  backgroundColor: 'var(--color-bg-primary)',
-                  padding: '2.5rem 2rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border-subtle)',
-                  position: 'relative',
-                }}
-              >
-                <div
-                  style={{
-                    fontFamily: 'var(--font-heading)',
-                    fontSize: '2.5rem',
-                    fontWeight: 700,
-                    color: 'var(--color-accent)',
-                    opacity: 0.8,
-                    marginBottom: '1rem',
-                  }}
-                >
-                  {step.number}
-                </div>
-                <h3 style={{ fontSize: '1.15rem', marginBottom: '0.75rem' }}>{step.title}</h3>
-                <p className="text-muted" style={{ fontSize: 'var(--text-sm)', lineHeight: 1.6 }}>{step.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 8: FINAL CTA */}
-      <section
-        className="section"
-        style={{
-          textAlign: 'center',
-          position: 'relative',
-          overflow: 'hidden',
-          backgroundColor: 'var(--color-bg-primary)',
-          borderTop: '1px solid var(--border-subtle)',
-        }}
-      >
-        <div className="container" style={{ maxWidth: '720px' }}>
-          <span className="eyebrow">Ready for Launch</span>
-          <h2 style={{ fontSize: 'var(--text-3xl)', marginBottom: '1.25rem' }}>
-            Ready to build something different?
-          </h2>
-          <p className="text-muted" style={{ fontSize: 'var(--text-lg)', marginBottom: '2.5rem', lineHeight: 1.7 }}>
-            Let's turn your idea into a digital experience that represents your business and drives real results.
-          </p>
-          <Button to="/get-quote" variant="primary" size="lg" icon={ArrowRight}>
-            Let's Start Your Project
-          </Button>
-        </div>
-      </section>
-    </div>
+    </main>
   );
 }
