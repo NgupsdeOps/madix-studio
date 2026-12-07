@@ -81,16 +81,14 @@ app.post('/api/contact', async (req, res) => {
 // POST /api/quotes
 app.post('/api/quotes', async (req, res) => {
   try {
-    const {
-      fullName,
-      email,
-      phone,
-      companyName,
-      serviceType,
-      budgetRange,
-      timeline,
-      projectDetails,
-    } = req.body;
+    const fullName = (req.body.fullName || req.body.name || '').trim();
+    const email = (req.body.email || '').trim();
+    const phone = (req.body.phone || '').trim() || null;
+    const companyName = (req.body.companyName || req.body.company || '').trim() || null;
+    const serviceType = (req.body.serviceType || req.body.projectType || '').trim();
+    const budgetRange = (req.body.budgetRange || req.body.budget || '').trim() || null;
+    const timeline = (req.body.timeline || '').trim() || null;
+    const projectDetails = (req.body.projectDetails || req.body.details || '').trim();
 
     if (!fullName || !email || !serviceType || !projectDetails) {
       return res.status(400).json({
@@ -103,23 +101,14 @@ app.post('/api/quotes', async (req, res) => {
       `INSERT INTO project_quotes
        (full_name, email, phone, company_name, service_type, budget_range, timeline, project_details)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        fullName.trim(),
-        email.trim(),
-        phone ? phone.trim() : null,
-        companyName ? companyName.trim() : null,
-        serviceType.trim(),
-        budgetRange ? budgetRange.trim() : null,
-        timeline ? timeline.trim() : null,
-        projectDetails.trim(),
-      ]
+      [fullName, email, phone, companyName, serviceType, budgetRange, timeline, projectDetails]
     );
 
     if (process.env.RESEND_API_KEY) {
       await resend.emails.send({
         from: 'MADIX Studio Quotes <onboarding@resend.dev>',
         to: [STUDIO_EMAIL],
-        replyTo: email.trim(),
+        replyTo: email,
         subject: `New Quote Request: ${serviceType} — ${fullName}`,
         html: `
           <h2>New Quote Request</h2>
