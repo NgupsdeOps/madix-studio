@@ -43,6 +43,7 @@ export default function GetQuote() {
     budgetRange: 'R3,500 – R6,500',
     timeline: 'Within 2–4 weeks',
     projectDetails: '',
+    privacyConsent: false,
   });
 
   const [status, setStatus] = useState({
@@ -59,9 +60,12 @@ export default function GetQuote() {
   }
 
   function handleChange(e) {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  }
+  const { name, value, type, checked } = e.target;
+  setFormData((prev) => ({
+    ...prev,
+    [name]: type === 'checkbox' ? checked : value,
+  }));
+}
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -298,6 +302,25 @@ export default function GetQuote() {
                       onChange={handleChange}
                     />
                   </div>
+
+                  <div className="form-group form-checkbox-group">
+  <label className="checkbox-label">
+    <input
+      type="checkbox"
+      name="privacyConsent"
+      required
+      checked={formData.privacyConsent}
+      onChange={handleChange}
+    />
+    <span>
+      I agree to MADIX Studio processing my details in line with the{' '}
+      <Link to="/privacy-policy" className="blog-read-link">
+        Privacy Policy
+      </Link>
+      . *
+    </span>
+  </label>
+</div>
 
                   <button
                     type="submit"

@@ -1,10 +1,8 @@
-import express from 'express';
-import cors from 'cors';
-import mysql from 'mysql2/promise';
-import { Resend } from 'resend';
-import dotenv from 'dotenv';
-
-dotenv.config();
+const express = require('express');
+const cors = require('cors');
+const mysql = require('mysql2/promise');
+const { Resend } = require('resend');
+require('dotenv').config();
 
 const app = express();
 app.use(cors());
@@ -24,7 +22,7 @@ const pool = mysql.createPool({
   connectionLimit: 10,
 });
 
-// POST /api/contact -> saves to TiDB Cloud & sends Resend email
+// POST /api/contact
 app.post('/api/contact', async (req, res) => {
   try {
     const { fullName, email, phone, subject, message } = req.body;
@@ -80,7 +78,7 @@ app.post('/api/contact', async (req, res) => {
   }
 });
 
-// POST /api/quotes -> saves to TiDB Cloud & sends Resend email
+// POST /api/quotes
 app.post('/api/quotes', async (req, res) => {
   try {
     const {
