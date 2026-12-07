@@ -17,9 +17,46 @@ const pool = mysql.createPool({
   user: process.env.TIDB_USER,
   password: process.env.TIDB_PASSWORD,
   database: process.env.TIDB_DATABASE,
-  ssl: { rejectUnauthorized: true },
+  ssl: {
+    minVersion: 'TLSv1.2',
+    rejectUnauthorized: true,
+  },
   waitForConnections: true,
   connectionLimit: 10,
+});
+
+async function initTables() {
+  await pool.execute(`
+    CREATE TABLE IF NOT EXISTS contacts (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      full_name VARCHAR(150) NOT NULL,
+      email VARCHAR(180) NOT NULL,
+      phone VARCHAR(60),
+      subject VARCHAR(180),
+      message TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  await pool.execute(`
+    CREATE TABLE IF NOT EXISTS project_quotes (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      full_name VARCHAR(150) NOT NULL,
+      email VARCHAR(180) NOT NULL,
+      phone VARCHAR(60),
+      company_name VARCHAR(180),
+      service_type VARCHAR(180) NOT NULL,
+      budget_range VARCHAR(100),
+      timeline VARCHAR(120),
+      project_details TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  console.log('TiDB tables verified.');
+}
+
+initTables().catch((err) => {
+  console.error('TiDB init error:', err.code, err.message);
 });
 
 // POST /api/contact
