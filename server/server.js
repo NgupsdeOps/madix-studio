@@ -31,6 +31,13 @@ const pool = mysql.createPool({
   connectionLimit: 10,
 });
 
+console.log('DB Config:', {
+  host: process.env.TIDB_HOST || 'MISSING_TIDB_HOST',
+  port: Number(process.env.TIDB_PORT || 4000),
+  user: process.env.TIDB_USER || 'MISSING_TIDB_USER',
+  database: process.env.TIDB_DATABASE || 'MISSING_TIDB_DATABASE',
+});
+
 async function initTables() {
   await pool.execute(`
     CREATE TABLE IF NOT EXISTS contacts (
