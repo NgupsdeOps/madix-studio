@@ -33,7 +33,7 @@ export default function Footer() {
             Johannesburg South for South African SMEs and start-ups.
           </p>
           <p>
-            <strong>Studio Address:</strong> 18 Milner Drive, Kibler Park, Johannesburg South
+            <strong>Studio Address:</strong> Johannesburg South
           </p>
         </div>
 
