@@ -27,14 +27,15 @@ export default async function handler(req, res) {
     const body = req.body || {};
     const fullName = String(body.fullName || body.name || '').trim();
     const email = String(body.email || '').trim();
-    const phone = body.phone ? String(body.phone).trim() : null;
-    const companyName = body.companyName || body.company ? String(body.companyName || body.company).trim() : null;
-    const serviceType = String(body.serviceType || body.projectType || '').trim();
+    const phone = String(body.phone || 'Not provided').trim();
+    const businessName = body.companyName || body.businessName ? String(body.companyName || body.businessName).trim() : null;
+    const projectType = String(body.serviceType || body.projectType || '').trim();
     const budgetRange = body.budgetRange || body.budget ? String(body.budgetRange || body.budget).trim() : null;
-    const timeline = body.timeline ? String(body.timeline).trim() : null;
-    const projectDetails = String(body.projectDetails || body.details || '').trim();
+    const timeline = body.timeline || body.targetTimeline ? String(body.timeline || body.targetTimeline).trim() : null;
+    const description = String(body.projectDetails || body.description || '').trim();
+    const privacyConsent = body.privacyConsent === false ? 0 : 1;
 
-    if (!fullName || !email || !serviceType || !projectDetails) {
+    if (!fullName || !email || !projectType || !description) {
       return res.status(400).json({
         success: false,
         error: 'Name, email, project type, and project details are required.',
@@ -43,9 +44,23 @@ export default async function handler(req, res) {
 
     const [result] = await pool.execute(
       `INSERT INTO project_quotes
-       (full_name, email, phone, company_name, service_type, budget_range, timeline, project_details)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [fullName, email, phone, companyName, serviceType, budgetRange, timeline, projectDetails]
+       (full_name, email, phone, business_name, company_name, project_type, service_type, budget_range, target_timeline, timeline, description, project_details, privacy_consent)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        fullName,
+        email,
+        phone,
+        businessName,
+        businessName,
+        projectType,
+        projectType,
+        budgetRange,
+        timeline,
+        timeline,
+        description,
+        description,
+        privacyConsent,
+      ]
     );
 
     if (process.env.RESEND_API_KEY) {
@@ -53,17 +68,17 @@ export default async function handler(req, res) {
         from: 'MADIX Studio Quotes <onboarding@resend.dev>',
         to: [STUDIO_EMAIL],
         replyTo: email,
-        subject: `New Quote Request: ${serviceType} — ${fullName}`,
+        subject: `New Quote Request: ${projectType} — ${fullName}`,
         html: `
           <h2>New Quote Request</h2>
           <p><strong>Name:</strong> ${fullName}</p>
           <p><strong>Email:</strong> ${email}</p>
-          <p><strong>Phone:</strong> ${phone || 'N/A'}</p>
-          <p><strong>Company:</strong> ${companyName || 'N/A'}</p>
-          <p><strong>Service:</strong> ${serviceType}</p>
+          <p><strong>Phone:</strong> ${phone}</p>
+          <p><strong>Business:</strong> ${businessName || 'N/A'}</p>
+          <p><strong>Project Type:</strong> ${projectType}</p>
           <p><strong>Budget:</strong> ${budgetRange || 'N/A'}</p>
           <p><strong>Timeline:</strong> ${timeline || 'N/A'}</p>
-          <p><strong>Details:</strong><br/>${projectDetails.replace(/\n/g, '<br/>')}</p>
+          <p><strong>Details:</strong><br/>${description.replace(/\n/g, '<br/>')}</p>
           <p><small>TiDB Quote ID: #${result.insertId}</small></p>
         `,
       });
