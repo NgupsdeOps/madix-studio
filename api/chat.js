@@ -23,6 +23,28 @@ BEHAVIOR RULES:
 - If a user has a specific project idea, recommend the closest tier and encourage them to submit their brief on the Get a Quote page (/get-quote).
 `;
 
+async function callGemini(model, apiKey, contents) {
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: SYSTEM_PROMPT }],
+        },
+        contents,
+        generationConfig: {
+          temperature: 0.4,
+          maxOutputTokens: 350,
+        },
+      }),
+    }
+  );
+  const data = await res.json();
+  return { ok: res.ok, status: res.status, data };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ success: false, error: 'Method not allowed' });
@@ -33,7 +55,7 @@ export default async function handler(req, res) {
     if (!apiKey) {
       return res.status(500).json({
         success: false,
-        error: 'AI assistant is currently offline. Please use our Contact or Get a Quote page.',
+        error: 'GEMINI_API_KEY is missing in Vercel environment variables.',
       });
     }
 
@@ -42,42 +64,29 @@ export default async function handler(req, res) {
       return res.status(400).json({ success: false, error: 'Messages array is required.' });
     }
 
-    // Keep last 8 turns to stay fast and focused
     const recentMessages = messages.slice(-8).map((msg) => ({
       role: msg.role === 'assistant' ? 'model' : 'user',
       parts: [{ text: String(msg.content || '').slice(0, 1000) }],
     }));
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: SYSTEM_PROMPT }],
-          },
-          contents: recentMessages,
-          generationConfig: {
-            temperature: 0.4,
-            maxOutputTokens: 350,
-          },
-        }),
-      }
-    );
+    let result = await callGemini('gemini-2.5-flash', apiKey, recentMessages);
 
-    const data = await geminiRes.json();
+    if (!result.ok) {
+      console.warn('Primary model failed, trying fallback:', result.data?.error?.message);
+      result = await callGemini('gemini-2.0-flash', apiKey, recentMessages);
+    }
 
-    if (!geminiRes.ok) {
-      console.error('Gemini API error:', data);
+    if (!result.ok) {
+      const apiErr = result.data?.error?.message || 'Gemini API request failed';
+      console.error('Gemini API error:', apiErr);
       return res.status(502).json({
         success: false,
-        error: 'Unable to reach AI assistant right now.',
+        error: apiErr,
       });
     }
 
     const reply =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+      result.data?.candidates?.[0]?.content?.parts?.[0]?.text ||
       'Thanks for your question! Please visit our Get a Quote page or email madixstudio@gmail.com for tailored assistance.';
 
     return res.status(200).json({ success: true, reply });
@@ -85,7 +94,7 @@ export default async function handler(req, res) {
     console.error('POST /api/chat error:', err);
     return res.status(500).json({
       success: false,
-      error: 'Something went wrong processing your message.',
+      error: err.message || 'Server error processing chat.',
     });
   }
 }
