@@ -51,7 +51,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
     if (!apiKey) {
       return res.status(500).json({
         success: false,
@@ -72,7 +72,6 @@ export default async function handler(req, res) {
     let result = await callGemini('gemini-2.5-flash', apiKey, recentMessages);
 
     if (!result.ok) {
-      console.warn('Primary model failed, trying fallback:', result.data?.error?.message);
       result = await callGemini('gemini-2.0-flash', apiKey, recentMessages);
     }
 
