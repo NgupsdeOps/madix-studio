@@ -1,7 +1,7 @@
 const SYSTEM_PROMPT = `
 You are the official AI Studio Assistant for MADIX Studio, a web design, full-stack development, and AI automation studio based in Kibler Park, Johannesburg South, South Africa.
 
-Your goal is to help SME owners and startup founders understand MADIX Studio's services, recommend the right package, answer technical/process questions concisely, and guide them to request a fixed-scope quote at /get-quote or email madixstudio@gmail.com.
+Help SME owners and startup founders understand MADIX Studio's services, recommend the right package, answer technical/process questions concisely, and guide them to request a fixed-scope quote at /get-quote or email madixstudio@gmail.com.
 
 CORE SERVICES & ZAR PRICING:
 1. Starter Business Website (From R3,500): Up to 5 mobile-responsive pages, custom UI, POPIA-compliant contact/quote form with email alerts, basic technical SEO, and Vercel SSL deployment. Typical turnaround: 5–8 business days.
@@ -18,31 +18,42 @@ PROCESS & TERMS:
 - Operating hours: Mon–Thu 08:30–16:30, Fri 08:30–14:00 SAST.
 
 BEHAVIOR RULES:
-- Keep answers crisp, helpful, practical, and under 3–4 short sentences unless a breakdown is requested.
+- Keep answers crisp, helpful, practical, and under 3 short sentences unless a breakdown is requested.
 - Never invent prices or services not listed above.
-- If a user has a specific project idea, recommend the closest tier and encourage them to submit their brief on the Get a Quote page (/get-quote).
+- Guide visitors with specific project ideas to submit their brief on the Get a Quote page (/get-quote).
 `;
 
 async function callGemini(model, apiKey, contents) {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: SYSTEM_PROMPT }],
-        },
-        contents,
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 350,
-        },
-      }),
-    }
-  );
-  const data = await res.json();
-  return { ok: res.ok, status: res.status, data };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: SYSTEM_PROMPT }],
+          },
+          contents,
+          generationConfig: {
+            temperature: 0.4,
+            maxOutputTokens: 280,
+            thinkingConfig: {
+              thinkingBudget: 0,
+            },
+          },
+        }),
+      }
+    );
+    const data = await res.json();
+    return { ok: res.ok, status: res.status, data };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export default async function handler(req, res) {
@@ -64,24 +75,20 @@ export default async function handler(req, res) {
       return res.status(400).json({ success: false, error: 'Messages array is required.' });
     }
 
-    const recentMessages = messages.slice(-8).map((msg) => ({
+    const recentMessages = messages.slice(-6).map((msg) => ({
       role: msg.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: String(msg.content || '').slice(0, 1000) }],
+      parts: [{ text: String(msg.content || '').slice(0, 800) }],
     }));
 
- let result = await callGemini('gemini-flash-latest', apiKey, recentMessages);
+    let result = await callGemini('gemini-flash-lite-latest', apiKey, recentMessages);
 
     if (!result.ok) {
-      result = await callGemini('gemini-flash-lite-latest', apiKey, recentMessages);
+      result = await callGemini('gemini-flash-latest', apiKey, recentMessages);
     }
 
     if (!result.ok) {
       const apiErr = result.data?.error?.message || 'Gemini API request failed';
-      console.error('Gemini API error:', apiErr);
-      return res.status(502).json({
-        success: false,
-        error: apiErr,
-      });
+      return res.status(502).json({ success: false, error: apiErr });
     }
 
     const reply =
@@ -90,10 +97,9 @@ export default async function handler(req, res) {
 
     return res.status(200).json({ success: true, reply });
   } catch (err) {
-    console.error('POST /api/chat error:', err);
     return res.status(500).json({
       success: false,
-      error: err.message || 'Server error processing chat.',
+      error: err.name === 'AbortError' ? 'AI request timed out.' : err.message,
     });
   }
 }
