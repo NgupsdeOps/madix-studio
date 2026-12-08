@@ -64,6 +64,10 @@ export default function App() {
   }
 />
           </Routes>
+          import StudioAssistant from './components/StudioAssistant';
+// ...
+<Footer />
+<StudioAssistant />
         </Suspense>
       </main>
       <Footer />
