@@ -10,10 +10,7 @@ const pool = mysql.createPool({
   user: process.env.TIDB_USER || process.env.DB_USER,
   password: process.env.TIDB_PASSWORD || process.env.DB_PASSWORD,
   database: process.env.TIDB_DATABASE || process.env.DB_NAME,
-  ssl: {
-    minVersion: 'TLSv1.2',
-    rejectUnauthorized: true,
-  },
+  ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
   waitForConnections: true,
   connectionLimit: 5,
 });
@@ -24,7 +21,13 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { fullName, email, phone, subject, message } = req.body || {};
+    const body = req.body || {};
+    const fullName = String(body.fullName || body.name || '').trim();
+    const email = String(body.email || '').trim();
+    const phone = body.phone ? String(body.phone).trim() : null;
+    const subject = body.subject ? String(body.subject).trim() : 'General Enquiry';
+    const message = String(body.message || '').trim();
+    const privacyConsent = body.privacyConsent === false ? 0 : 1;
 
     if (!fullName || !email || !message) {
       return res.status(400).json({
@@ -34,30 +37,24 @@ export default async function handler(req, res) {
     }
 
     const [result] = await pool.execute(
-      `INSERT INTO contacts (full_name, email, phone, subject, message)
-       VALUES (?, ?, ?, ?, ?)`,
-      [
-        String(fullName).trim(),
-        String(email).trim(),
-        phone ? String(phone).trim() : null,
-        subject ? String(subject).trim() : 'General Enquiry',
-        String(message).trim(),
-      ]
+      `INSERT INTO contacts (full_name, email, phone, subject, message, privacy_consent)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [fullName, email, phone, subject, message, privacyConsent]
     );
 
     if (process.env.RESEND_API_KEY) {
       await resend.emails.send({
         from: 'MADIX Studio <onboarding@resend.dev>',
         to: [STUDIO_EMAIL],
-        replyTo: String(email).trim(),
-        subject: `New Contact: ${subject || 'General Enquiry'} — ${fullName}`,
+        replyTo: email,
+        subject: `New Contact: ${subject} — ${fullName}`,
         html: `
           <h2>New Contact Submission</h2>
           <p><strong>Name:</strong> ${fullName}</p>
           <p><strong>Email:</strong> ${email}</p>
           <p><strong>Phone:</strong> ${phone || 'N/A'}</p>
-          <p><strong>Subject:</strong> ${subject || 'General Enquiry'}</p>
-          <p><strong>Message:</strong><br/>${String(message).replace(/\n/g, '<br/>')}</p>
+          <p><strong>Subject:</strong> ${subject}</p>
+          <p><strong>Message:</strong><br/>${message.replace(/\n/g, '<br/>')}</p>
           <p><small>TiDB ID: #${result.insertId}</small></p>
         `,
       });
