@@ -8,6 +8,7 @@ import Blog from './pages/Blog';
 import BlogPost from './pages/BlogPost';
 import RefundPolicy from './pages/RefundPolicy';
 import StudioAssistant from './components/StudioAssistant';
+import Admin from './pages/Admin';
 
 const About = lazy(() => import('./pages/About'));
 const Services = lazy(() => import('./pages/Services'));
@@ -54,6 +55,7 @@ export default function App() {
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<BlogPost />} />
             <Route path="/refund-policy" element={<RefundPolicy />} />
+            <Route path="/admin" element={<Admin/>} />
 <Route
   path="*"
   element={
