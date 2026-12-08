@@ -66,15 +66,31 @@ export default async function handler(req, res) {
       });
     }
 
-    const { messages } = req.body || {};
-    if (!Array.isArray(messages) || messages.length === 0) {
-      return res.status(400).json({ success: false, error: 'Messages array is required.' });
+const rawHistory = messages
+      .slice(-6)
+      .map((msg) => ({
+        role: msg.role === 'assistant' ? 'model' : 'user',
+        text: String(msg.content ?? msg.text ?? '').trim().slice(0, 800),
+      }))
+      .filter((item) => item.text.length > 0);
+
+    const recentMessages = [];
+    for (const item of rawHistory) {
+      if (recentMessages.length === 0 && item.role !== 'user') continue;
+      const prev = recentMessages[recentMessages.length - 1];
+      if (prev && prev.role === item.role) {
+        prev.parts[0].text += `\n${item.text}`;
+      } else {
+        recentMessages.push({
+          role: item.role,
+          parts: [{ text: item.text }],
+        });
+      }
     }
 
-    const recentMessages = messages.slice(-6).map((msg) => ({
-      role: msg.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: String(msg.content || '').slice(0, 800) }],
-    }));
+    if (recentMessages.length === 0) {
+      return res.status(400).json({ success: false, error: 'Valid user message is required.' });
+    }
 
     let result = await callGemini('gemini-flash-lite-latest', apiKey, recentMessages);
 
