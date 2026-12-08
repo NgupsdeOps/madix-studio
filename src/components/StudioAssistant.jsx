@@ -50,16 +50,15 @@ export default function StudioAssistant() {
       }
 
       setMessages((prev) => [...prev, { role: 'assistant', content: data.reply }]);
-    } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content:
-            'Sorry, I hit a quick snag. You can request a quote directly on our Get a Quote page or email madixstudio@gmail.com.',
-        },
-      ]);
-    } finally {
+  } catch (err) {
+   setMessages((prev) => [
+     ...prev,
+     {
+       role: 'assistant',
+       content: `Debug error: ${err.message}`,
+     },
+   ]);
+ }finally {
       setLoading(false);
     }
   }

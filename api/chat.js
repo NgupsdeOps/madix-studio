@@ -25,7 +25,7 @@ BEHAVIOR RULES:
 
 async function callGemini(model, apiKey, contents) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  const timer = setTimeout(() => controller.abort(), 15000);
 
   try {
     const res = await fetch(
@@ -42,9 +42,6 @@ async function callGemini(model, apiKey, contents) {
           generationConfig: {
             temperature: 0.4,
             maxOutputTokens: 280,
-            thinkingConfig: {
-              thinkingBudget: 0,
-            },
           },
         }),
       }
@@ -55,7 +52,6 @@ async function callGemini(model, apiKey, contents) {
     clearTimeout(timer);
   }
 }
-
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ success: false, error: 'Method not allowed' });
