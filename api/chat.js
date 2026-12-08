@@ -69,10 +69,10 @@ export default async function handler(req, res) {
       parts: [{ text: String(msg.content || '').slice(0, 1000) }],
     }));
 
-    let result = await callGemini('gemini-2.5-flash', apiKey, recentMessages);
+ let result = await callGemini('gemini-flash-latest', apiKey, recentMessages);
 
     if (!result.ok) {
-      result = await callGemini('gemini-2.0-flash', apiKey, recentMessages);
+      result = await callGemini('gemini-flash-lite-latest', apiKey, recentMessages);
     }
 
     if (!result.ok) {
