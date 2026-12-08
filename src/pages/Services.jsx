@@ -1,4 +1,13 @@
 import { Link } from 'react-router-dom';
+import { usePageSEO } from '../hooks/usePageSEO';
+
+// Inside Services() component:
+usePageSEO({
+  title: 'Web Development, Custom Apps & AI Automation Services',
+  description:
+    'Explore fixed-scope SME websites from R3,500, full-stack React & MySQL applications, and custom AI chatbots built in Johannesburg South.',
+  path: '/services',
+});
 
 const SERVICES_LIST = [
   {
